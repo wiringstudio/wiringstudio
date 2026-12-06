@@ -229,6 +229,7 @@
         panY: 0,
         selected: null, // { kind: 'comp'|'wire'|'din'|'panel', id }
         multiSelection: [],
+        hovered: null, // { kind: 'comp'|'wire', id } | null
         components: [],
         wires: [],
         dinRails: [],
@@ -337,6 +338,28 @@
           x: (p.x - state.panX) / state.zoom,
           y: (p.y - state.panY) / state.zoom
         };
+      }
+
+      /* =========================================================
+         TUGAS 1 — HELPER KOORDINAT TERPUSAT & HIT TOLERANCE
+         ========================================================= */
+      // Hit tolerance dalam unit layar (px), selalu 8–10 px terlepas zoom level.
+      const HIT_TOLERANCE_SCREEN_PX = 9;
+
+      function getHitToleranceWorld() {
+        const z = Math.max(0.15, state.zoom);
+        return HIT_TOLERANCE_SCREEN_PX / z;
+      }
+
+      // Konversi layar -> world menggunakan satu jalur yang konsisten.
+      // Digunakan oleh semua event pointer (down/move/click/hover).
+      function toWorld(clientX, clientY) {
+        return clientToWorld(clientX, clientY);
+      }
+
+      // Konversi layar -> SVG viewBox (sebelum pan/zoom).
+      function toSvgViewBox(clientX, clientY) {
+        return clientToSvgViewBox(clientX, clientY);
       }
 
       function applyViewTransform() {
@@ -641,6 +664,38 @@
         renderAll();
       }
 
+      /* =========================================================
+         TUGAS 1 — RE-HYDRASI SETELAH RESTORE DRAFT
+         Memastikan bounding box, terminal, dan segmen hit-test
+         kabel di-recalculate sebelum frame pertama di-render.
+         ========================================================= */
+      function rehydrateState() {
+        // Pastikan semua komponen memiliki koordinat valid
+        for (const comp of state.components) {
+          if (!Number.isFinite(comp.x)) comp.x = 0;
+          if (!Number.isFinite(comp.y)) comp.y = 0;
+          if (!Number.isFinite(comp.rotation)) comp.rotation = 0;
+        }
+        // Pastikan semua kabel memiliki minimal 2 titik valid
+        for (const wire of state.wires) {
+          if (!wire.points || wire.points.length < 2) {
+            wire.points = [{ x: 0, y: 0 }, { x: 40, y: 40 }];
+          }
+          for (const p of wire.points) {
+            if (!Number.isFinite(p.x)) p.x = 0;
+            if (!Number.isFinite(p.y)) p.y = 0;
+          }
+        }
+        // Reset selection & hover setelah restore
+        state.selected = null;
+        state.multiSelection = [];
+        state.hovered = null;
+        state.drawingWire = null;
+        // Paksa render ulang penuh sehingga semua elemen SVG
+        // (termasuk wire-hit, terminal-hit, data-comp-id) ter-buat ulang.
+        renderAll();
+      }
+
       function undo() {
         if (state.history.length === 0) {
           showToast("Tidak ada riwayat untuk di-Undo");
@@ -717,6 +772,30 @@
           y: comp.y + (size.height - height) / 2 - padding,
           width: width + padding * 2,
           height: height + padding * 2
+        };
+      }
+
+      /* =========================================================
+         TUGAS 2 — FUNGSI BANTU OBSTACLE DENGAN AREA LABEL
+         ========================================================= */
+      function getComponentBoundsWithLabel(comp, padding = 8) {
+        const baseBounds = getComponentBounds(comp, padding);
+        const labelHeight = getLabelHeight(comp.label, Number(comp.labelFontSize) || 12);
+        const labelBounds = {
+          x: baseBounds.x,
+          y: baseBounds.y + baseBounds.height,
+          width: baseBounds.width,
+          height: labelHeight + 16
+        };
+        return {
+          body: baseBounds,
+          label: labelBounds,
+          combined: {
+            x: baseBounds.x,
+            y: baseBounds.y,
+            width: baseBounds.width,
+            height: baseBounds.height + labelHeight + 16
+          }
         };
       }
 
@@ -1544,16 +1623,16 @@
       function getOrthogonalRoute(anchor, target, targetCompId = null) {
         const sourceTerminal = findNearestTerminal(anchor.x, anchor.y, 14);
         const ignoredCompIds = new Set([sourceTerminal && sourceTerminal.compId, targetCompId].filter(Boolean));
-        const obstacles = state.components
+        const labeledObstacles = state.components
           .filter((comp) => !ignoredCompIds.has(comp.id))
-          .map((comp) => ({ id: comp.id, bounds: getComponentBounds(comp, 8) }));
+          .map((comp) => getComponentBoundsWithLabel(comp, 8));
         const routeBounds = {
           left: Math.min(anchor.x, target.x),
           right: Math.max(anchor.x, target.x),
           top: Math.min(anchor.y, target.y),
           bottom: Math.max(anchor.y, target.y)
         };
-        const relevantObstacles = obstacles.filter(({ bounds }) =>
+        const relevantObstacles = labeledObstacles.filter(({ body, label }) =>
           bounds.x <= routeBounds.right && bounds.x + bounds.width >= routeBounds.left &&
           bounds.y <= routeBounds.bottom && bounds.y + bounds.height >= routeBounds.top
         );
@@ -3700,9 +3779,14 @@
           }, g);
 
           // Hit Area (otomatis dihapus saat export)
+          // TUGAS 1 — stroke-width dibagi zoom agar selalu ~9 px di layar
+          const isEnergized = w.points.some((pt, i) => i > 0 && state.components.some(c => c.id === pt.compId && c.isOn !== false));
+          const wireClass = isEnergized ? "wire-energized" : "";
           el("path", {
-            class: "wire-hit", "data-wire-hit": w.id,
-            d: naturalPath.d, fill: "none", stroke: "transparent", "stroke-width": 14
+            class: `wire-hit ${wireClass}`.trim(), "data-wire-hit": w.id,
+            d: naturalPath.d, fill: "none", stroke: "transparent",
+            "stroke-width": getHitToleranceWorld(),
+            "pointer-events": "all"
           }, g);
 
           // Badge Nomor Kabel (jika diisi, misal W1)
@@ -7111,6 +7195,72 @@
           renderWirePreview();
         }
 
+        /* ===========================
+           TUGAS 1 — HOVER DETECTION & FEEDBACK
+           =========================== */
+        // Reset hovered state sebelumnya
+        state.hovered = null;
+        // Cek komponen terdekat (dengan hit tolerance zoom-aware)
+        const hitTol = getHitToleranceWorld();
+        let foundComp = null;
+        let foundWire = null;
+        // 1. Cek komponen (data-comp-id)
+        const compEl = e.target.closest("[data-comp-id]");
+        if (compEl && state.mode !== "delete") {
+          const cid = compEl.getAttribute("data-comp-id");
+          // Cek jarak dari pointer ke center komponen di dunia
+          const comp = state.components.find((c) => c.id === cid);
+          if (comp) {
+            const wx = comp.x + (comp.rotation % 360 ? Math.abs(comp.width) / 2 : 0);
+            const wy = comp.y + (comp.rotation % 360 ? Math.abs(comp.height) / 2 : 0);
+            const dx = wx - wPt.x;
+            const dy = wy - wPt.y;
+            if (Math.hypot(dx, dy) <= hitTol) {
+              foundComp = { kind: "comp", id: cid };
+            }
+          }
+        }
+        // 2. Cek wire (data-wire-hit) dengan hit tolerance yang lebih lebar
+        if (!foundComp) {
+          const wireHitEl = e.target.closest("[data-wire-hit]");
+          if (wireHitEl) {
+            const wid = wireHitEl.getAttribute("data-wire-hit");
+            const wire = state.wires.find((w) => w.id === wid);
+            if (wire) {
+              // Hit test sederhana: apakah pointer dekat garis kabel sama sekali
+              const pathLength = wire.points.length;
+              for (let i = 0; i < pathLength; i++) {
+                const p1 = wire.points[i];
+                const p2 = wire.points[(i + 1) % pathLength];
+                // Jarak titik ke segment
+                const t = ((wPt.x - p1.x) * (p2.x - p1.x) + (wPt.y - p1.y) * (p2.y - p1.y)) / Math.max((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2, 0.001);
+                const projX = p1.x + t * (p2.x - p1.x);
+                const projY = p1.y + t * (p2.y - p1.y);
+                const dist = Math.hypot(wPt.x - projX, wPt.y - projY);
+                if (dist <= hitTol) {
+                  foundWire = { kind: "wire", id: wid };
+                  break;
+                }
+              }
+            }
+          }
+        }
+        // Simpan hasil hover
+        if (foundComp) state.hovered = foundComp;
+        if (foundWire && !state.hovered) state.hovered = foundWire;
+        // Tambahkan/remove class hover-target untuk CSS
+        // Hapus class lama
+        document.querySelectorAll(".comp-group.hover-target, .wire-hit.hover-target").forEach((el) => el.classList.remove("hover-target"));
+        // Terapkan class baru jika ada
+        if (state.hovered?.kind === "comp") {
+          const compGroup = document.querySelector(`.comp-group[data-comp-id="${state.hovered.id}"]`);
+          if (compGroup) compGroup.classList.add("hover-target");
+        }
+        if (state.hovered?.kind === "wire") {
+          const wireHit = document.querySelector(`.wire-hit[data-wire-hit="${state.hovered.id}"]`);
+          if (wireHit) wireHit.classList.add("hover-target");
+        }
+
         if (!state.dragAction) return;
         const da = state.dragAction;
 
@@ -8215,7 +8365,8 @@
         state.pasteCount = 0;
         activateSheetData(getActiveSheet());
         updateSheetControls();
-        renderAll();
+        // TUGAS 1 — re-hydrasi state setelah deserialisasi sebelum render
+        rehydrateState();
       }
 
       function scheduleAutosave() {
@@ -8239,17 +8390,29 @@
         }, 800);
       }
 
+      // TUGAS 3 — restore draf secara non-blocking agar UI shell bisa render dulu
       function restoreAutosavedDraft() {
         try {
           const savedDraft = localStorage.getItem(AUTOSAVE_KEY);
           if (!savedDraft) return;
-          applyProjectData(JSON.parse(savedDraft));
-          showToast("Draf otomatis terakhir berhasil dipulihkan");
+          // Yield ke browser terlebih dahulu agar shell UI (sidebar/toolbar) muncul
+          // sebelum pemrosesan state berat dijalankan.
+          setTimeout(() => {
+            try {
+              applyProjectData(JSON.parse(savedDraft));
+              showToast("Draf otomatis terakhir berhasil dipulihkan");
+            } catch (error) {
+              const reason = error && error.message ? error.message : String(error);
+              showToast("Draf otomatis tidak dapat dipulihkan: " + reason);
+            }
+          }, 0);
         } catch (error) {
           const reason = error && error.message ? error.message : String(error);
           showToast("Draf otomatis tidak dapat dipulihkan: " + reason);
         }
       }
+      // TUGAS 3 — Sembunyikan loading screen setelah restore draf selesai
+      setTimeout(() => { document.getElementById("appLoadingScreen")?.classList.add("hide"); }, 500);
 
       function saveJson() {
         const data = JSON.stringify(createProjectData(), null, 2);
@@ -8388,6 +8551,14 @@
 
       initAuth();
       loadPreset("dist3p");
+      // Update preset select UI to match loaded preset
+      const presetSelect = document.getElementById("presetSelect");
+      if (presetSelect) {
+        presetSelect.value = "dist3p";
+        // Trigger change event to update UI state
+        const event = new Event("change");
+        presetSelect.dispatchEvent(event);
+      }
       initializeSheets();
       applyViewTransform();
       restoreAutosavedDraft();

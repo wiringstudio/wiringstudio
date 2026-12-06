@@ -591,3 +591,121 @@
       .canvas-hint { display: none; }
       .canvas-minimap { display: none !important; }
     }
+
+    /* ================= LOADING SCREEN (TUGAS 3) ================= */
+    .app-loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #0b0f19;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .app-loading-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loading-spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid #1e293b;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: loadingSpin 0.8s linear infinite;
+    }
+    @keyframes loadingSpin {
+      to { transform: rotate(360deg); }
+    }
+    .loading-label {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .loading-progress {
+      width: 220px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .loading-bar {
+      width: 0%;
+      height: 100%;
+      background: #3b82f6;
+      transition: width 0.3s ease;
+    }
+
+    /* ================= HOVER FEEDBACK (TUGAS 1) ================= */
+    .comp-group:hover, .comp-group.hover-target {
+      outline: 2px solid rgba(59, 130, 246, 0.6);
+      outline-offset: 2px;
+    }
+    .comp-group:hover .terminal-hit, .comp-group.hover-target .terminal-hit {
+      fill: rgba(59, 130, 246, 0.25);
+    }
+    .wire-hit.hover-target,
+    .wire-hit:hover {
+      stroke: rgba(59, 130, 246, 0.35) !important;
+      stroke-width: 12 !important;
+    }
+    .wire-hit:hover + path,
+    .wire-hit.hover-target + path {
+      filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.6));
+    }
+
+    /* ================= ENERGIZED WIRE INDICATOR (TUGAS 4) ================= */
+    .wire-energized {
+      animation: energizedPulse 2s ease-in-out infinite;
+    }
+    @keyframes energizedPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .wire-energized path {
+      filter: drop-shadow(0 0 4px rgba(59, 130, 246, 0.7));
+    }
+
+    /* ================= INSPECTOR LAYOUT FIX (TUGAS 4) ================= */
+    .prop-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .prop-field {
+      margin-bottom: 10px;
+    }
+    .calc-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      flex-wrap: wrap;
+    }
+    .calc-row span {
+      color: #94a3b8;
+      min-width: 110px;
+    }
+    .calc-row strong {
+      color: #e2e8f0;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
