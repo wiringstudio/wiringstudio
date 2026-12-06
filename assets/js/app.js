@@ -8460,7 +8460,8 @@
         e.target.value = "";
       });
 
-      document.getElementById("btnOpenExport").addEventListener("click", openExportModal);
+      const btnOpenExport = document.getElementById("btnOpenExport");
+      if (btnOpenExport) btnOpenExport.addEventListener("click", openExportModal);
       document.getElementById("btnCloseExport").addEventListener("click", () => {
         syncTitleBlockFromModal();
         document.getElementById("exportModal").classList.remove("open");
