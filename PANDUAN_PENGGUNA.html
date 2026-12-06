@@ -414,9 +414,11 @@
     </ol>
     <div class="three-col">
       <div class="card"><h3>Proteksi</h3><p>MCB 1P/2P/3P, MCCB, RCCB, RCBO, ELCB, serta fuse holder.</p></div>
-      <div class="card"><h3>Panel &amp; utilitas</h3><p>DIN Rail, batas panel, stop kontak DIN, busbar netral, grounding, terminal block.</p></div>
+      <div class="card"><h3>Panel &amp; utilitas</h3><p>DIN Rail, batas panel, stop kontak DIN, busbar N, PE dan N+PE terisolasi, grounding, terminal block.</p></div>
       <div class="card"><h3>Instrumen &amp; label</h3><p>Watt meter, timer, label jalur, dan komponen lain yang tersedia di pustaka.</p></div>
     </div>
+    <p><b>Busbar N+PE:</b> pilih kartu “Busbar N+PE” untuk menambah satu komponen dengan 14 terminal. Kolom N dan PE terpisah; sambungan dari pin N otomatis memakai biru dan pin PE memakai pola kuning-hijau. Panel properti menampilkan estimasi arus netral, rating busbar, jatuh tegangan N–PE, tahanan arde, dan tegangan sentuh. Opsi Link PEN dimatikan secara default; gunakan hanya pada rancangan yang sesuai dan sebelum RCCB/RCBO. Semua nilai PUIL merupakan pemeriksaan indikatif, bukan pengukuran atau sertifikasi instalasi.</p>
+    <p><b>Sumber dan beban:</b> MCB meneruskan sinyal tiap kutub secara terpisah, sehingga kutub kedua MCB 2P dapat membawa netral tanpa dianggap sebagai fasa lain. Status bertegangan dan pembacaan arus memperhitungkan sumber Meter PLN/trafo aktif serta beban yang benar-benar menyala; SPD normal berada pada kondisi standby. Pada sistem yang hanya memakai sumber 1 fasa, indikator ketidakseimbangan 3 fasa ditampilkan sebagai N/A.</p>
     <h3>Pilih, putar, salin, dan hapus</h3>
     <ul>
       <li><b>Putar:</b> pilih objek lalu tekan tombol Putar atau <span class="key">R</span>.</li>
@@ -467,7 +469,7 @@
       <li>Pilih warna/jalur di panel kiri: R, S, T, N, PE, atau Ctrl.</li>
       <li>Pilih ketebalan garis yang sesuai untuk visualisasi gambar.</li>
       <li>Aktifkan mode <b>Kabel</b> atau tekan <span class="key">W</span>.</li>
-      <li>Klik terminal/titik awal pada objek, lalu klik titik akhir. Rute dibuat siku-siku secara otomatis.</li>
+      <li>Klik terminal/titik awal pada objek, lalu klik titik akhir. Rute dibuat siku-siku secara otomatis; saat menyambung ke backbone yang sudah ada, aplikasi menjaga jarak junction sekitar 20 px bila ruang memungkinkan.</li>
       <li>Jika perlu mengubah rute, pilih kabel lalu edit properti atau tambahkan/hapus siku yang tersedia.</li>
       <li>Periksa titik koneksi yang ditandai aplikasi. Indikator koneksi membantu peninjauan visual dan tidak membuktikan kelayakan listrik.</li>
     </ol>
