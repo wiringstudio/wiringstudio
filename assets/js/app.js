@@ -6421,16 +6421,25 @@
         }
       }
 
+      // Variabel debounce untuk renderAll — mencegah render berulang saat toggling cepat
+      let renderTimeout = null;
+
       function renderAll() {
-        runPuilAnalysis();
-        renderPanelBoxes();
-        renderDinRails();
-        renderWires();
-        renderComponents();
-        renderWirePreview();
-        renderPropertiesPanel();
-        renderMinimap();
-        scheduleAutosave();
+        // Classic debounce: clear jadwal lama danjadwal baru 150ms
+        if (renderTimeout) clearTimeout(renderTimeout);
+        renderTimeout = setTimeout(() => {
+          renderTimeout = null;
+          // Jalankan analisis PUIL dan semua render
+          runPuilAnalysis();
+          renderPanelBoxes();
+          renderDinRails();
+          renderWires();
+          renderComponents();
+          renderWirePreview();
+          renderPropertiesPanel();
+          renderMinimap();
+          scheduleAutosave();
+        }, 150);
       }
 
       /* =========================================================
